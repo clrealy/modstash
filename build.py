@@ -93,7 +93,12 @@ def load_mod(repo, lock):
         if not isinstance(m.get(k, ""), str):
             raise BadMod(f'"{k}" should be text')
 
-    bonelab = m["game"].strip().lower() == "bonelab"
+    is_bonelab = m["game"].strip().lower() == "bonelab"
+    code_mod = m.get("type", "") == "code"
+    if m.get("type", "") not in ("", "code"):
+        raise BadMod('"type" can only be "code", or leave it out')
+    # BONELAB code mods are plain downloads. Only SDK mods have pallets.
+    bonelab = is_bonelab and not code_mod
     if bonelab and not m.get("barcode"):
         raise BadMod('BONELAB mods need a "barcode"')
     mod_id = m["barcode"] if bonelab else "repo:" + repo.lower()
@@ -101,7 +106,7 @@ def load_mod(repo, lock):
     if seen and seen["repo"].lower() != repo.lower():
         raise BadMod(f'barcode {mod_id} already belongs to {seen["repo"]}')
 
-    downloads, hashes, runs_code = {}, {}, False
+    downloads, hashes, runs_code = {}, {}, code_mod
     for key, target in (TARGETS if bonelab else {"download": "download"}).items():
         if not m.get(key):
             continue
@@ -111,7 +116,7 @@ def load_mod(repo, lock):
         runs_code = runs_code or programs
         if bonelab:
             if programs:
-                raise BadMod("the zip has programs in it, BONELAB mods here are SDK mods only")
+                raise BadMod('the zip has programs in it. If it is a code mod, add "type": "code"')
             barcode, version = read_pallet(z)
             if barcode != m["barcode"]:
                 raise BadMod(f'mod.json says barcode "{m["barcode"]}" but the zip says "{barcode}"')
@@ -127,7 +132,7 @@ def load_mod(repo, lock):
 
     entry = {"repo": repo, "version": m["version"], "sha256": hashes}
     return {
-        "id": mod_id, "game": "BONELAB" if bonelab else m["game"].strip(), "runsCode": runs_code,
+        "id": mod_id, "game": "BONELAB" if is_bonelab else m["game"].strip(), "runsCode": runs_code, "codeMod": code_mod,
         "barcode": m.get("barcode", ""), "title": m["name"], "author": m["author"],
         "version": m["version"], "description": m.get("description", ""),
         "thumbnailUrl": resolve(repo, sha, m["thumbnail"], "thumbnail") if m.get("thumbnail") else "",
@@ -180,7 +185,7 @@ def main():
             print(f"John said no:   {repo}  {e}")
     if check:
         sys.exit(1 if bad else 0)
-    write("site/repository.json", repository(cfg, [m for m in mods if m["game"] == "BONELAB"]))
+    write("site/repository.json", repository(cfg, [m for m in mods if m["game"] == "BONELAB" and not m["codeMod"]]))
     write("site/mods.json", {**cfg, "mods": mods})
     write("lock.json", lock)
     print(f"{len(mods)} mods listed, {bad} skipped")

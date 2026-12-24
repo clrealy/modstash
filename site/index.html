@@ -43,7 +43,7 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px 20px 48px;color:var(--du
 <div id="mods" aria-live="polite"></div>
 <section class="add">
 <h2>Playing BONELAB?</h2>
-<p>Add this link to BONELAB's repositories.txt once. Then the BONELAB mods show up in your Mods menu.</p>
+<p>Add this link to BONELAB's repositories.txt once. Then the BONELAB SDK mods show up in your Mods menu. Code mods need MelonLoader or LemonLoader, and you install those yourself.</p>
 <div class="row"><code id="url"></code><button id="copy">Copy link</button></div>
 </section>
 </main>
@@ -67,7 +67,7 @@ function draw(){
     if(m.targets.pc)links.append(link('btn','PC zip',m.targets.pc));
     if(m.targets.download)links.append(link('btn','Download',m.targets.download));
     links.append(link('','Git repo','https://github.com/'+m.repo));
-    body.append(el('div','game',m.game),el('h3','',m.title),el('div','by',m.author+', version '+m.version),el('p','desc',m.description));
+    body.append(el('div','game',m.game+(m.codeMod?', code mod':'')),el('h3','',m.title),el('div','by',m.author+', version '+m.version),el('p','desc',m.description));
     if(m.runsCode)body.append(el('div','warn','Runs code on your device. Only install it if you trust the author.'));
     body.append(links);
     card.append(body);return card;

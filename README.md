@@ -29,6 +29,12 @@ To update a mod, push to your own repo with a new version. The site checks every
 Same thing, but use `quest` and/or `pc` instead of `download`, and add your pallet's `barcode`.
 BONELAB mods also show up inside the game. Copy [spice-cake](https://github.com/clrealy/spice-cake) to start.
 
+### BONELAB code mods
+
+Add `"type": "code"` and use `download` instead of `quest`. No barcode needed.
+They don't show up inside the game, people download the zip and install it with MelonLoader or LemonLoader.
+Put your source code in the repo too, so people can see what it does.
+
 Zip over 100 MB? Put it in a GitHub Release and use its https link.
 
 ## What the bot checks
@@ -36,7 +42,7 @@ Zip over 100 MB? Put it in a GitHub Release and use its https link.
 - The zip opens and has no unsafe file paths
 - A new zip needs a new version
 - Mods with programs in them get a warning on the site
-- BONELAB: `barcode` and `version` match the pallet, one repo per barcode, SDK mods only
+- BONELAB: `barcode` and `version` match the pallet, one repo per barcode, no programs unless it is a code mod
 
 The bot can't tell if a program is a virus. Look at who made it before you merge.
 
