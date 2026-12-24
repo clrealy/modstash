@@ -1,0 +1,50 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py --check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    concurrency: publish
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Remember which zips were approved
+        run: |
+          git config user.name "john"
+          git config user.email "john@users.noreply.github.com"
+          git add lock.json
+          git diff --cached --quiet || (git commit -m "Update lock.json" && git push)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

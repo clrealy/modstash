@@ -1,0 +1,3 @@
+# One GitHub repo per line: owner/repo
+# Each repo needs a mod.json. Copy the spice-cake repo to get started.
+clrealy/spice-cake

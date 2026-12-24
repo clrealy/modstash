@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modstash</title>
+<meta name="description" content="Mods for any game, straight from git.">
+<link rel="icon" href="logo.svg">
+<style>
+:root{--rock:#17131c;--ledge:#241d2c;--dust:#b9adc4;--chalk:#f6f1ea;--hot:#ff7a2f;--void:#a06bff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--rock);color:var(--chalk);font:17px/1.5 system-ui,sans-serif}
+main,header{max-width:1040px;margin:auto;padding:0 20px}
+header{padding-top:44px;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+header img{width:104px;height:104px}
+h1{font:900 clamp(52px,13vw,120px)/.85 "Arial Black",Impact,system-ui,sans-serif;letter-spacing:-.05em;margin:0}
+.tag{font-size:20px;color:var(--dust);margin:18px 0 0;grid-column:1/-1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}.chips button{background:var(--ledge);color:var(--chalk);padding:9px 15px}.chips button[aria-pressed=true]{background:var(--void);color:#160a2b}
+.game{color:var(--void);font-weight:700;font-size:15px}.warn{background:#4a2b12;color:#ffd2ac;border-radius:8px;padding:8px 11px;font-size:15px}
+.add{margin-top:60px!important;background:var(--ledge);border-radius:14px;padding:20px;margin:28px 0 44px}
+.add h2{margin:0 0 6px;font-size:20px}.add p{margin:0 0 14px;color:var(--dust)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+code{flex:1 1 260px;min-width:0;background:#0f0c13;padding:12px 14px;border-radius:9px;overflow-wrap:anywhere;font:15px/1.4 ui-monospace,monospace}
+button,.btn{font:700 16px system-ui,sans-serif;border:0;border-radius:9px;padding:12px 18px;background:var(--hot);color:#1d0d02;cursor:pointer;text-decoration:none;display:inline-block}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--void);outline-offset:3px}
+input{width:100%;font:inherit;color:inherit;background:var(--ledge);border:2px solid #44384f;border-radius:9px;padding:12px 14px;margin-bottom:22px}
+#mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px}
+article{background:var(--ledge);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+article img,.blank{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0f0c13}
+.body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+h3{margin:0;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.by{color:var(--dust);font-size:15px}.desc{margin:0;flex:1;overflow-wrap:anywhere}
+.links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}.links a:not(.btn){color:var(--chalk)}
+footer{max-width:1040px;margin:60px auto 0;padding:24px 20px 48px;color:var(--dust)}footer a{color:var(--chalk)}
+</style>
+</head>
+<body>
+<header><img src="logo.svg" alt=""><h1 id="name">Modstash</h1><p class="tag" id="tag">Mods for any game, straight from git.</p></header>
+<main style="padding-top:32px">
+<label for="q" hidden>Search mods</label>
+<input id="q" type="search" placeholder="Search mods" aria-label="Search mods">
+<div class="chips" id="games"></div>
+<div id="mods" aria-live="polite"></div>
+<section class="add">
+<h2>Playing BONELAB?</h2>
+<p>Add this link to BONELAB's repositories.txt once. Then the BONELAB mods show up in your Mods menu.</p>
+<div class="row"><code id="url"></code><button id="copy">Copy link</button></div>
+</section>
+</main>
+<footer>Every mod here is somebody's git repo. <a id="submit" href="#">Add yours</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+const link=(cls,text,href)=>{const a=el('a',cls,text);if(/^https:\/\//.test(href))a.href=href;return a};
+let mods=[],game='';
+function chips(){
+  const names=[...new Set(mods.map(m=>m.game))].sort();
+  $('games').replaceChildren(...(names.length>1?['',...names]:[]).map(n=>{const b=el('button','',n||'All games');b.setAttribute('aria-pressed',n===game);b.onclick=()=>{game=n;chips();draw()};return b}));
+}
+function draw(){
+  const q=$('q').value.toLowerCase().trim();
+  const hits=mods.filter(m=>(!game||m.game===game)&&(m.title+' '+m.author+' '+m.game+' '+m.description).toLowerCase().includes(q));
+  $('mods').replaceChildren(...hits.map(m=>{
+    const card=el('article'),body=el('div','body'),links=el('div','links');
+    if(/^https:\/\//.test(m.thumbnailUrl)){const i=el('img');i.src=m.thumbnailUrl;i.alt='';i.loading='lazy';card.append(i)}else card.append(el('div','blank'));
+    if(m.targets['oculus-quest'])links.append(link('btn','Quest zip',m.targets['oculus-quest']));
+    if(m.targets.pc)links.append(link('btn','PC zip',m.targets.pc));
+    if(m.targets.download)links.append(link('btn','Download',m.targets.download));
+    links.append(link('','Git repo','https://github.com/'+m.repo));
+    body.append(el('div','game',m.game),el('h3','',m.title),el('div','by',m.author+', version '+m.version),el('p','desc',m.description));
+    if(m.runsCode)body.append(el('div','warn','Runs code on your device. Only install it if you trust the author.'));
+    body.append(links);
+    card.append(body);return card;
+  }));
+  if(!hits.length)$('mods').append(el('p','',mods.length?"John couldn't find that.":"No mods yet. John is waiting."));
+}
+$('url').textContent=new URL('repository.json',location.href).href;
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('url').textContent);$('copy').textContent='Copied'}
+  catch{getSelection().selectAllChildren($('url'));$('copy').textContent='Press Ctrl+C'}
+  setTimeout(()=>$('copy').textContent='Copy link',2000)};
+$('q').oninput=draw;
+fetch('mods.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  mods=d.mods;document.title=$('name').textContent=d.name;$('tag').textContent=d.description;
+  $('url').textContent=d.site_url.replace(/\/$/,'')+'/repository.json';
+  $('submit').href='https://github.com/'+d.github_repo+'#add-your-mod';chips();draw();
+}).catch(()=>{$('mods').textContent="John dropped the list. Try refreshing."});
+</script>
+</body>
+</html>
